@@ -34,7 +34,10 @@ local DEV_RULES = {
     ["Physical Melee"]    = { "pm_enabled", "pm_contact_speed", "pm_hit_buffer", "pm_reach" },
     ["Genesis Cube"]      = { "gc_target_yaw", "gc_target_pitch", "gc_throw_yaw", "gc_throw_pitch" },
     ["Throwables"]        = { "thr_enabled" },
-    ["Manual Reload"]     = { "mr_enabled", "mr_rack" },
+    ["Manual Reload"]     = { "mr_enabled", "mr_rack", "mr_marker" },
+    ["Manual Reload - Analysis"] = true,
+    ["Manual Reload - Tuning (this gun)"] = true,
+    ["Weapon Hand Offset (this weapon)"] = true,
     ["Recoil"]            = { "hr_recoil_enabled", "hr_recoil_strength_loc", "hr_recoil_strength_rot", "hr_recoil_two_handed" },
 }
 

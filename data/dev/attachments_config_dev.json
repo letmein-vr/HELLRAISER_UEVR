@@ -573,7 +573,7 @@
     "uevr_attachments_BP_GenesisColt_C_SK_Colt_1911_accessory_item_activation_distance": 7.300000190734863,
     "uevr_attachments_BP_GenesisColt_C_SK_Colt_1911_accessory_item_activation_hand": 2,
     "uevr_attachments_BP_GenesisColt_C_SK_Colt_1911_accessory_item_attach_type": 3,
-    "uevr_attachments_BP_GenesisColt_C_SK_Colt_1911_accessory_item_grip_animation": 11,
+    "uevr_attachments_BP_GenesisColt_C_SK_Colt_1911_accessory_item_grip_animation": 1,
     "uevr_attachments_BP_GenesisColt_C_SK_Colt_1911_accessory_item_grip_priority": "1",
     "uevr_attachments_BP_GenesisColt_C_SK_Colt_1911_accessory_item_id": "73ac5445-93fd-44e4-9ba5-0c291c291894",
     "uevr_attachments_BP_GenesisColt_C_SK_Colt_1911_accessory_item_label": "Left Hand",
@@ -1607,7 +1607,7 @@
     "uevr_attachments_BP_Revolver_C_SK_Revolver_Magnum_accessory_item_activation_distance": 7.699999809265137,
     "uevr_attachments_BP_Revolver_C_SK_Revolver_Magnum_accessory_item_activation_hand": 2,
     "uevr_attachments_BP_Revolver_C_SK_Revolver_Magnum_accessory_item_attach_type": 3,
-    "uevr_attachments_BP_Revolver_C_SK_Revolver_Magnum_accessory_item_grip_animation": 13,
+    "uevr_attachments_BP_Revolver_C_SK_Revolver_Magnum_accessory_item_grip_animation": 1,
     "uevr_attachments_BP_Revolver_C_SK_Revolver_Magnum_accessory_item_grip_priority": "1",
     "uevr_attachments_BP_Revolver_C_SK_Revolver_Magnum_accessory_item_id": "917668c2-72f7-403e-84bc-73583f1924be",
     "uevr_attachments_BP_Revolver_C_SK_Revolver_Magnum_accessory_item_label": "Left Hand",
@@ -1836,7 +1836,7 @@
     "uevr_attachments_BP_Sawblade_C_SM_Saw_rotation": [
         3.700000047683716,
         0.4000000059604645,
-        -9.600000381469727
+        -10.899999618530273
     ],
     "uevr_attachments_BP_Sawblade_C_SM_Saw_scale": [
         1.0,
@@ -1928,7 +1928,7 @@
         0.699999988079071
     ],
     "uevr_attachments_BP_Shotgun_C_SK_shotgun_winchester_rotation": [
-        -20.799999237060547,
+        0.0,
         0.0,
         -4.5
     ],

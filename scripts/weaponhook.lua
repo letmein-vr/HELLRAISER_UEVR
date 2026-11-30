@@ -395,6 +395,7 @@ local controllers = require('libs/controllers')
 local IK_HAND_BONE = "hand_r"
 local ikHeld = nil          -- { mesh = weapon component, rig = rig mesh it is parented to }
 local ikRelative = {}       -- weapon component address -> { loc = {X,Y,Z}, rot = {Pitch,Yaw,Roll} }
+local pushHandTarget, followHandOffset -- hand_offsets.lua support, defined above ikHandTick
 local ikHandBoneFName = nil
 local ikRanThisTick = false
 uevr.sdk.callbacks.on_pre_engine_tick(function(engine, delta) ikRanThisTick = false end)
@@ -405,7 +406,9 @@ end
 
 -- right-hand solver's end_bone_offset / end_bone_rotation (and its id) from data/ik_parameters.json (re-read per
 -- hand-over so IK panel tuning is picked up on the next weapon / mode change)
-local function rightHandOffsets()
+local savedCache = nil -- { t, offset, rotation, solverId }: ik_parameters.json read at most once a second
+local function savedRightHandOffsets()
+    if savedCache ~= nil and os.clock() - savedCache.t < 1.0 then return savedCache.offset, savedCache.rotation, savedCache.solverId end
     local offset, rotation, solverId = {0, 0, 0}, {0, 0, 0}, nil
     pcall(function()
         local params = json.load_file("ik_parameters.json")
@@ -419,6 +422,30 @@ local function rightHandOffsets()
             end
         end
     end)
+    savedCache = { t = os.clock(), offset = offset, rotation = rotation, solverId = solverId }
+    return offset, rotation, solverId
+end
+
+-- The EFFECTIVE right-hand target offsets: the saved solver values with the held weapon's IK hand offset
+-- (hand_offsets.lua, hand frame) composed on: target = controller * saved * offset. Everything that places the hand or
+-- the gun in IK goes through this (hand-over, two_handed's base, weapon_recoil's rest), so they agree.
+local function rightHandOffsets()
+    local offset, rotation, solverId = savedRightHandOffsets()
+    if _G.hrHandOffset ~= nil then
+        local ok, l, r = pcall(_G.hrHandOffset, true)
+        if ok and type(l) == "table" and type(r) == "table" and (l[1] ~= 0 or l[2] ~= 0 or l[3] ~= 0 or r[1] ~= 0 or r[2] ~= 0 or r[3] ~= 0) then
+            pcall(function()
+                local S = kismet_math_library:MakeTransform(uevrUtils.vector(offset[1], offset[2], offset[3]),
+                    uevrUtils.rotator(rotation[1], rotation[2], rotation[3]), uevrUtils.vector(1, 1, 1))
+                local O = kismet_math_library:MakeTransform(uevrUtils.vector(l[1], l[2], l[3]),
+                    uevrUtils.rotator(r[1], r[2], r[3]), uevrUtils.vector(1, 1, 1))
+                local E = kismet_math_library:ComposeTransforms(O, S)
+                local er = kismet_math_library:Quat_Rotator(E.Rotation)
+                offset = { E.Translation.X, E.Translation.Y, E.Translation.Z }
+                rotation = { er.Pitch, er.Yaw, er.Roll }
+            end)
+        end
+    end
     return offset, rotation, solverId
 end
 
@@ -514,6 +541,45 @@ releaseWeaponForCutscene = function()
     print("[weaponhook] cutscene: weapon " .. (ok and "returned to " or "FAILED to return to ") .. o.parent:get_full_name())
 end
 
+-- hand_offsets.lua (IK): the solver's right-hand target follows the held weapon's offset, and the gun's cached grip
+-- moves by its inverse so the gun stays where it is (only the hand moves on it)
+local ikRelativeTarget = {} -- weapon key -> { off, rot }: the effective target its ikRelative is relative to
+local pushed = { key = nil, rig = nil }
+local function targetKey(off, rot)
+    return string.format("%.4f,%.4f,%.4f|%.4f,%.4f,%.4f", off[1], off[2], off[3], rot[1], rot[2], rot[3])
+end
+pushHandTarget = function(off, rot, solverId, rig)
+    if solverId == nil then return end
+    local k = targetKey(off, rot)
+    local rigAddr = nil
+    pcall(function() rigAddr = rig:get_address() end)
+    if pushed.key == k and pushed.rig == rigAddr then return end
+    pcall(function()
+        ik.setSolverRuntimeParameter(solverId, "end_bone_offset", { off[1], off[2], off[3] })
+        ik.setSolverRuntimeParameter(solverId, "end_bone_rotation", { rot[1], rot[2], rot[3] })
+    end)
+    pushed.key, pushed.rig = k, rigAddr
+end
+followHandOffset = function(key, rig)
+    local off, rot, solverId = rightHandOffsets()
+    local old = ikRelativeTarget[key]
+    local rel = ikRelative[key]
+    if rel ~= nil and old ~= nil and targetKey(old.off, old.rot) ~= targetKey(off, rot) then
+        pcall(function()
+            local function T(o, r) return kismet_math_library:MakeTransform(uevrUtils.vector(o[1], o[2], o[3]), uevrUtils.rotator(r[1], r[2], r[3]), uevrUtils.vector(1, 1, 1)) end
+            local relT = kismet_math_library:MakeTransform(uevrUtils.vector(rel.loc.X, rel.loc.Y, rel.loc.Z),
+                uevrUtils.rotator(rel.rot.Pitch, rel.rot.Yaw, rel.rot.Roll), uevrUtils.vector(1, 1, 1))
+            -- the gun in controller space stays: G = rel * old target -> rel' = G relative to the new target
+            local G = kismet_math_library:ComposeTransforms(relT, T(old.off, old.rot))
+            local R = kismet_math_library:MakeRelativeTransform(G, T(off, rot))
+            local rr = kismet_math_library:Quat_Rotator(R.Rotation)
+            ikRelative[key] = { loc = { X = R.Translation.X, Y = R.Translation.Y, Z = R.Translation.Z }, rot = { Pitch = rr.Pitch, Yaw = rr.Yaw, Roll = rr.Roll } }
+        end)
+    end
+    ikRelativeTarget[key] = { off = off, rot = rot }
+    pushHandTarget(off, rot, solverId, rig)
+end
+
 local function ikHandTick()
     if _G.hrCutsceneActive then return end -- the weapon is on its game parent for the cutscene
     local mesh = attached_weapon_mesh
@@ -537,6 +603,7 @@ local function ikHandTick()
             parentToIKHand(mesh, rig, ikRelative[key])
             return
         end
+        followHandOffset(key, rig)
         -- keep the grip exact (two-handing rotates the gun in world space; it restores on release)
         if _G.isTwoHandingActive ~= true and ikRelative[key] ~= nil then applyIKRelative(mesh, ikRelative[key]) end
         return
@@ -549,9 +616,27 @@ local function ikHandTick()
         -- query throws -> trust the pre-tick (it only sets attached_weapon_mesh after a successful attach); never
         -- get_or_add here, that would put a gun that is not on UObjectHook back onto it with zero offsets
         if getHookState(mesh, true) == nil then return end
+        -- UEVR must have applied the attachment's grip offsets first: a weapon still sitting exactly on the raw
+        -- controller gave a cached grip = the inverse of the solver's end_bone_offset / end_bone_rotation (2026-11-30:
+        -- sawblade on hand_r at (-7.91, 2.28, 1.91) / yaw 180, turned in IK mode for the rest of the session; the
+        -- fixed 0.3 s wait was not always enough). Retried every tick, accepted anyway after 2 s.
+        local onRawController = false
+        pcall(function()
+            local ctrl = controllers.getController(Handed.Right, true)
+            if not alive(ctrl) then return end
+            local wT = kismet_math_library:MakeTransform(mesh:K2_GetComponentLocation(), mesh:K2_GetComponentRotation(), uevrUtils.vector(1, 1, 1))
+            local cT = kismet_math_library:MakeTransform(ctrl:K2_GetComponentLocation(), ctrl:K2_GetComponentRotation(), uevrUtils.vector(1, 1, 1))
+            local r = kismet_math_library:MakeRelativeTransform(wT, cT)
+            local t, q = r.Translation, r.Rotation
+            onRawController = math.sqrt(t.X * t.X + t.Y * t.Y + t.Z * t.Z) < 0.05 and math.abs(q.W) > 0.99999
+        end)
+        if onRawController and os.clock() < ikTransferNotBefore + 2.0 then return end
         rel = computeIKRelative(mesh)
         if rel == nil then return end
         ikRelative[key] = rel
+        local off, rotOff, solverId = rightHandOffsets()
+        ikRelativeTarget[key] = { off = off, rot = rotOff }
+        pushHandTarget(off, rotOff, solverId, rig)
     end
     parentToIKHand(mesh, rig, rel)
 end

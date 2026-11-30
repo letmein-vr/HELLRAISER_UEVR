@@ -21,11 +21,15 @@ A full motion-controller VR conversion of Clive Barker's Hellraiser: Revival for
 
 - **Weapon in hand.** The equipped weapon sits in your right hand (or on the IK hand) and aims where you point it. Bullets come out of the barrel thanks to a small native plugin (HellraiserAimFix.dll, source in `source/HellraiserAimFix`).
 - **Weapon recoil.** Every shot kicks the gun in your hand, taken from the game's own firing animation, so each weapon kicks the way it does in the flat game - back into your hand with muzzle flip, then recovering. Works in Hands and IK modes and while two-handing; distance and rotation strength are adjustable.
-- **Two-handed aiming.** Bring your left hand to the gun and grab with the left grip; the gun then pivots between both hands. Pistols and the revolver also take the left hand as a support grip. The hand glides on and off the gun.
+- **Two-handed aiming.** Bring your left hand to the gun and grab with the left grip; the gun then pivots between both hands. On the AK-47, SMG and shotgun the left hand takes the game's own grip - the handguard, the fore grip, the pump - with the game's finger pose, measured automatically per weapon. Pistols and the revolver also take the left hand as a support grip. The hand glides on and off the gun.
 - **Dynamic reticule.** A weapon reticule at the barrel's aim point, with size, distance and brightness settings.
 - **Revolver scope.** The revolver's scope upgrade is a real picture-in-picture scope; zoom with the right stick.
 - **Physical melee.** With a melee weapon out, swing it into an enemy and the attack lands where the weapon touched. The game's own hit check is moved onto your weapon and aimed at the touched spot, so legs, arms and heads are hit where you strike them. Dead bodies and breakables (crates, vases, barrels) can be hit too.
-- **Manual reload.** Press X (the game's reload) and the magazine drops out. Take a fresh one from the pouch on your left hip with the left grip, push it into the gun, and after an empty magazine rack the slide or charging handle with your left hand - the hand holds on to the slide while you pull. Colt 1911, AK-47 and SMG (the shotgun and revolver reload as in the game).
+- **Manual reload, every gun.** Press X (the game's reload) and the magazine drops out. Take a fresh one from the pouch on your left hip with the left grip and push it into the glowing guide at the gun. Each gun learns its reload from the game's own animation - which part comes out, how the hand holds it, where it goes in, what to rack:
+  - **Colt 1911, AK-47, SMG:** magazine in, then after an empty magazine rack the slide, bolt carrier or cocking handle with your left hand (pull it back and let go).
+  - **Revolver:** the cylinder swings out, push the speedloader in, then flick the gun to close it.
+  - **Shotgun:** shell by shell into the loading port; pull the trigger to stop early.
+  - The guide (a sphere or cube showing where the magazine goes) can be switched off in the main panel.
 - **Physical throwing.** Bottles and rocks are thrown by hand: hold RT, swing and let go. They fly with the speed and direction of your swing.
 - **Body holsters.** Press the right grip with your hand at a body spot to switch weapons: left hip, right hip, right shoulder, left shoulder (weapon slots 1-4), or in front of your eyes for the flashlight.
 
@@ -72,7 +76,7 @@ A full motion-controller VR conversion of Clive Barker's Hellraiser: Revival for
 | Quick turn (180°) | Hold left stick down + click right stick |
 | Fire / melee attack | Right trigger, or swing a melee weapon into an enemy |
 | Two-hand a gun | Bring the left hand to the gun, hold left grip |
-| Reload | X, then left grip at the left hip for a new magazine, push it in; rack the slide with the left grip after an empty magazine |
+| Reload | X, then left grip at the left hip for a new magazine / speedloader / shell, push it into the guide; after an empty magazine rack with the left grip (revolver: flick the gun to close; shotgun: trigger stops loading) |
 | Throw a bottle / rock | Hold right trigger, swing, release |
 | Switch weapon | Right grip at left hip / right hip / right shoulder / left shoulder |
 | Flashlight | Right grip in front of your eyes |
@@ -99,9 +103,10 @@ Everything is adjustable in the **Hellraiser VR** panel in the UEVR overlay, wit
 
 - **Attachments** – per-weapon position, rotation and melee flag.
 - **Hands / IK Arms + Body** – rig offsets, shoulders, legs.
-- **Two-Handed Aiming** – grab button, radius, glide, left-hand pose.
+- **Two-Handed Aiming** – grab button, radius, glide, left-hand pose, the game's own left grip (on / re-measure).
+- **Weapon Hand Offset (this weapon)** – nudge the right hand on the held weapon, separately for Hands and IK modes, saved per weapon.
 - **Physical Melee** – swing speed, contact size, anim speed, touched-spot aim and hit width.
-- **Manual Reload** – pouch position, magazine hold, insert and rack settings, per weapon.
+- **Manual Reload** – pouch position, grab / rack reach, glide times, guide look; **Analysis** shows what each gun learned (and re-learns it); **Tuning (this gun)** – magazine hold, seat and guide offsets per gun.
 - **Recoil** – kick strength, recovery time after release, motion limits, keeping the gun raised for a clean first shot.
 - **Throwables, Genesis Cube, Holsters, Interaction Pointer, Inspected Items, Keypads, Player Capsule, Camera** – their own sections.
 

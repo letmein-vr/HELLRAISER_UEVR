@@ -7,15 +7,15 @@
     },
     "default": {
         "animation_location_offset": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
         ],
         "animation_mesh": "",
         "animation_rotation_offset": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
         ],
         "enhanced_stabilization": true,
         "hide_body": true,
@@ -23,13 +23,13 @@
         "mesh": "Pawn.Mesh",
         "mesh_location_offset": [
             -11.8001,
-            0.0,
+            0,
             -34.913
         ],
         "mesh_rotation_offset": [
-            0.0,
-            -90.0,
-            0.0
+            0,
+            -90,
+            0
         ],
         "parent_type": 1,
         "right_shoulder_bone_name": "clavicle_r",
@@ -50,9 +50,9 @@
                     -1.908
                 ],
                 "end_bone_rotation": [
-                    0.0,
-                    -180.0,
-                    0.0
+                    0,
+                    -180,
+                    0
                 ],
                 "end_control_type": 1,
                 "enhanced_stability": true,
@@ -60,22 +60,22 @@
                 "label": "Right Arm",
                 "max_stretch_scale": 1.25,
                 "shoulder_swing_only": true,
-                "smoothing": 0.0,
+                "smoothing": 0,
                 "solver_type": 1,
                 "sort_order": 2,
                 "start_bone": "upperarm_r",
-                "start_stretch_ratio": 1.0,
+                "start_stretch_ratio": 1,
                 "twist_bones": [
                     {
                         "bone": "lowerarm_twist_01_r",
-                        "pitch": 0.0,
+                        "pitch": 0,
                         "roll": 0.5,
-                        "yaw": 0.0
+                        "yaw": 0
                     }
                 ],
                 "wrist_bone": "",
                 "wrist_twist_influence": 0.35,
-                "wrist_twist_max": 75.0
+                "wrist_twist_max": 75
             },
             "b2e1d3c5-8c4f-4d9b-8f32-6e7a8b9c0d12": {
                 "active": true,
@@ -88,12 +88,12 @@
                 "end_bone_offset": [
                     -5.7032,
                     1.3949,
-                    0.0
+                    0
                 ],
                 "end_bone_rotation": [
-                    0.0,
-                    0.0,
-                    180.0
+                    0,
+                    0,
+                    180
                 ],
                 "end_control_type": 0,
                 "enhanced_stability": true,
@@ -105,18 +105,20 @@
                 "solver_type": 1,
                 "sort_order": 1,
                 "start_bone": "upperarm_l",
-                "start_stretch_ratio": 1.0,
+                "start_stretch_ratio": 1,
                 "twist_bones": [
                     {
                         "bone": "lowerarm_twist_01_l",
-                        "pitch": 0.0,
-                        "roll": 0.5,
-                        "yaw": 0.0
+                        "pitch": 0,
+                        "roll": 0.65,
+                        "yaw": 0
                     }
                 ],
                 "wrist_bone": "",
                 "wrist_twist_influence": 0.35,
-                "wrist_twist_max": 75.0
+                "wrist_twist_max": 75,
+                "forearm_twist_max": 170,
+                "incremental_forearm_twist": true
             }
         },
         "spine_bone_name": "spine_03"

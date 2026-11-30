@@ -141,6 +141,7 @@ local mathLib = require("libs/core/math_lib")
 require("libs/accessories")
 
 local M = {}
+local createdRelatives = {} -- component address -> {loc, rot} (Hellraiser hand_offsets.lua)
 
 --local autoHandleInput = true
 local autoCreateHands = true
@@ -553,6 +554,13 @@ function M.createComponent(skeletalMeshComponent, name, hand, definition)
 			--save base rotation in case its needed for gunstock offsets
 			baseRotation = ignoreRelativeOffset and uevrUtils.rotator(0,0,0) or skeletalMeshComponent.RelativeRotation
 			uevrUtils.set_component_relative_transform(component, offset, {Pitch = (baseRotation and baseRotation.Pitch or 0)+offset.Pitch, Yaw=(baseRotation and baseRotation.Yaw or 0)+offset.Yaw,Roll=(baseRotation and baseRotation.Roll or 0)+offset.Roll})
+			-- Hellraiser hand_offsets.lua (2026-11-30): the placement this library gave the hand, so per-weapon offsets are
+			-- composed onto it instead of onto whatever the hand's relative happens to be
+			pcall(function()
+				createdRelatives[component:get_address()] = {
+					loc = { X = offset.X or offset.x or 0, Y = offset.Y or offset.y or 0, Z = offset.Z or offset.z or 0 },
+					rot = { Pitch = (baseRotation and baseRotation.Pitch or 0) + offset.Pitch, Yaw = (baseRotation and baseRotation.Yaw or 0) + offset.Yaw, Roll = (baseRotation and baseRotation.Roll or 0) + offset.Roll } }
+			end)
 
 			if definition ~= nil then
 				local jointName = definition["Name"]
@@ -610,6 +618,13 @@ end
 -- end
 
 --if, in debug mode, the skeleton is not pointed forward when the wrist is pointed forward then make adjustments with this function
+-- the relative transform createComponent gave this hand component ({loc, rot}), or nil (Hellraiser hand_offsets.lua)
+function M.getCreatedRelative(component)
+	if component == nil then return nil end
+	local ok, a = pcall(function() return component:get_address() end)
+	return ok and createdRelatives[a] or nil
+end
+
 function  M.setOffset(newOffset)
 	offset = newOffset
 end

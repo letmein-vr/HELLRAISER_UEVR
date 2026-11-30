@@ -3214,6 +3214,10 @@ function Rig:twistForearm(meshList, lowerDirCS, lowerArmRotCS, finalHandCompRot,
 				if math.abs(relativeDelta) < 45.0 then
 					accumulatedTwist = accumulatedTwist + relativeDelta
 				end
+			else
+				-- (Hellraiser 2026-11-30) first frame / after a reset: start from the measured twist, not 0 - otherwise a
+				-- hand that is already rolled when the rig starts keeps that roll as a permanent forearm offset
+				accumulatedTwist = twistAngleDeg
 			end
 
 			state.lastForearmTwistHandRotCS = uevrUtils.rotator(
