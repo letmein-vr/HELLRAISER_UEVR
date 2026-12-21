@@ -30,6 +30,9 @@ local ik = nil
 pcall(function() ik = require('libs/ik') end)
 local accessories = nil
 pcall(function() accessories = require('libs/accessories') end)
+-- dropped magazines / shells / speedloaders on a simulating box (2026-12-21, OW2 port)
+local phys = { drop = require('hellraiser/physics_drop'), copies = {} } -- (one local: manual_reload.lua is at the 200-locals limit)
+phys.drop.diagLog = function(s) pcall(function() uevr.params.functions.log_info("[manual_reload] " .. s) end) end
 
 local vr = uevr.params.vr
 
@@ -67,6 +70,10 @@ table.insert(_G.HR_SECTIONS, { order = 5.8, label = "Manual Reload", layout = {
     { widgetType = "checkbox", id = "mr_flick_close", label = "Flick the gun to close a swung-out part (off = closes by itself)", initialValue = true },
     { widgetType = "slider_float", id = "mr_flick_speed", label = "Flick: gun speed at least (cm/s)", initialValue = 110.0, range = {40.0, 400.0} },
     { widgetType = "checkbox", id = "mr_haptics", label = "Haptics", initialValue = true },
+    { widgetType = "checkbox", id = "mr_phys", label = "Dropped magazines and shells have physics (bounce, tumble, stay on the floor a while; off = they fall and vanish)", initialValue = true },
+    { widgetType = "slider_float", id = "mr_phys_life", label = "Physics drops: stay on the floor (s)", initialValue = 20.0, range = {3.0, 120.0} },
+    { widgetType = "slider_float", id = "mr_phys_max", label = "Physics drops: at most this many (oldest go first)", initialValue = 10.0, range = {1.0, 30.0} },
+    { widgetType = "slider_float", id = "mr_phys_spin", label = "Physics drops: random spin (deg/s)", initialValue = 200.0, range = {0.0, 720.0} },
     { widgetType = "checkbox", id = "mr_marker", label = "Manual reload guide: show where the magazine / shell goes (glowing sphere / cube)", initialValue = true },
     { widgetType = "slider_float", id = "mr_marker_size", label = "Dot / insert zone size (cm across, every gun - per gun in Tuning)", initialValue = 12.0, range = {2.0, 25.0} },
     { widgetType = "slider_float", id = "mr_marker_opacity", label = "Dot opacity", initialValue = 0.34, range = {0.05, 1.0} },
@@ -89,6 +96,9 @@ table.insert(_G.HR_SECTIONS, { order = 5.82, label = "Manual Reload - Tuning (th
     { widgetType = "combo", id = "mr_tune_marker_shape", label = "Dot shape", initialValue = 1, selections = { "Sphere", "Cube" } },
     { widgetType = "slider_float", id = "mr_tune_marker_size", label = "Dot size (cm, 0 = the Manual Reload default)", initialValue = 0.0, range = {0.0, 25.0} },
     { widgetType = "drag_float3", id = "mr_tune_marker_loc", label = "Dot offset (cm, gun frame)", initialValue = { 0.0, 0.0, 0.0 }, range = {-40, 40}, speed = 0.1 },
+    { widgetType = "text", label = "Physics box of a dropped magazine / shell (too small = sinks into the floor, too big = floats):" },
+    { widgetType = "drag_float3", id = "mr_tune_phys_box", label = "Box half size (cm: across / front-back / along the insert axis)", initialValue = { 1.5, 2.5, 6.0 }, range = {0.3, 30}, speed = 0.05 },
+    { widgetType = "drag_float3", id = "mr_tune_phys_off", label = "Box centre offset (cm, same axes; along the axis + = into the gun)", initialValue = { 0.0, 0.0, 0.0 }, range = {-20, 20}, speed = 0.05 },
     { widgetType = "button", id = "mr_tune_reset", label = "Reset this gun's tuning", size = {200, 22} },
 }})
 
@@ -234,6 +244,29 @@ local function tunedSeat(seat, approach)
     return s, a
 end
 
+-- Physics box of a dropped item (2026-12-21): half size { across (gun X), front-back, along the insert axis } and centre
+-- offset from the item bone in the same box frame (+Z = the insert direction, into the gun). Defaults from the rest
+-- poses in the reload dumps: the top round sits 5.3 (Colt) / 9.8 (AK) / 9.1 (SMG) cm up the axis from Magazine_jnt;
+-- the speedloader's rounds ring the bone (radius 1.5). Tuning fields pb / po override them per gun.
+phys.BOX = {
+    ["SK_Colt_1911|standard"]          = { b = { 1.1, 1.65, 6.0 }, o = { 0, 0, -0.7 } },
+    ["SK_AK-47|standard"]              = { b = { 1.6, 3.5, 9.5 }, o = { 0, 0, 0.5 } },
+    ["SK_SMG|standard"]                = { b = { 1.3, 2.5, 9.2 }, o = { 0, 0, 0.0 } },
+    ["SK_shotgun_winchester|standard"] = { b = { 1.2, 1.2, 3.4 }, o = { 0, 0, 0.0 } },
+    ["SK_Revolver_Magnum|standard"]    = { b = { 2.2, 2.2, 2.2 }, o = { 0, 0, 0.5 } },
+}
+function phys.boxOf(key, profile)
+    local d = phys.BOX[key or ""]
+    if d == nil then
+        d = (profile ~= nil and profile.style == "rounds") and { b = { 0.8, 0.8, 2.5 }, o = { 0, 0, 0 } }
+            or { b = { 1.5, 2.5, 6.0 }, o = { 0, 0, 0 } }
+    end
+    local t = key ~= nil and tune[key] or nil
+    local b = (t ~= nil and type(t.pb) == "table") and t.pb or d.b
+    local o = (t ~= nil and type(t.po) == "table") and t.po or d.o
+    return { X = b[1] or 1, Y = b[2] or 1, Z = b[3] or 1 }, { X = o[1] or 0, Y = o[2] or 0, Z = o[3] or 0 }
+end
+
 local function loadTuneUI(key)
     tuneKey = key
     local t = key ~= nil and tune[key] or {}
@@ -243,6 +276,9 @@ local function loadTuneUI(key)
         if type(v) ~= "table" then v = { 0, 0, 0 } end
         pcall(function() configui.setValue(id, { v[1] or 0, v[2] or 0, v[3] or 0 }, true) end)
     end
+    local pb, po = phys.boxOf(key, _G.hrReloadAnalyzer ~= nil and _G.hrReloadAnalyzer.getProfile() or nil)
+    pcall(function() configui.setValue("mr_tune_phys_box", { pb.X, pb.Y, pb.Z }, true) end)
+    pcall(function() configui.setValue("mr_tune_phys_off", { po.X, po.Y, po.Z }, true) end)
     local ms = type(t.ms) == "number" and t.ms or 0.0
     pcall(function() configui.setValue("mr_tune_marker_size", ms, true) end)
     pcall(function() configui.setValue("mr_tune_marker_shape", t.mk == 2 and 2 or 1, true) end)
@@ -262,6 +298,15 @@ configui.onUpdate("mr_tune_marker_shape", function(value)
 end)
 
 for field, id in pairs(TUNE_IDS) do
+    configui.onUpdate(id, function(value)
+        if tuneKey == nil then return end
+        local x, y, z = cfgVec(id, { 0, 0, 0 })
+        tune[tuneKey] = tune[tuneKey] or {}
+        tune[tuneKey][field] = { x, y, z }
+        pcall(function() json.dump_file(TUNE_FILE, tune, 1) end)
+    end)
+end
+for field, id in pairs({ pb = "mr_tune_phys_box", po = "mr_tune_phys_off" }) do
     configui.onUpdate(id, function(value)
         if tuneKey == nil then return end
         local x, y, z = cfgVec(id, { 0, 0, 0 })
@@ -632,22 +677,24 @@ end
 -- -------------------------------------------------------------------------------------------------------------------
 local tp = nil   -- { comp, item, rest, rootBone, rootQ, t0, shown, attachedTo }
 
-local function tpIsolate(show)
-    if tp == nil then return end
-    local item = tp.item
-    local rest = tp.rest
+-- (t = tp, or a copy already handed to a physics body: same record)
+function phys.isolate(t, show)
+    if t == nil then return end
+    local item = t.item
+    local rest = t.rest
     pcall(function()
-        local d = tp.comp
+        local d = t.comp
         -- everything collapses into the magazine's position; the magazine (and what rides with it) keeps its pose
-        d:SetBoneTransformByName(fname(tp.rootBone), ueTransform({ loc = rest.loc, q = tp.rootQ }, HIDDEN_SCALE), BONE_SPACE_COMPONENT)
+        d:SetBoneTransformByName(fname(t.rootBone), ueTransform({ loc = rest.loc, q = t.rootQ }, HIDDEN_SCALE), BONE_SPACE_COMPONENT)
         d:SetBoneTransformByName(fname(item.bone), ueTransform(rest, 1), BONE_SPACE_COMPONENT)
         for _, g in ipairs(item.group or {}) do
             d:SetBoneTransformByName(fname(g.bone), ueTransform(compose(rest, fromProfile(g.rel)), 1), BONE_SPACE_COMPONENT)
         end
     end)
-    if tp.shown ~= show then pcall(function() tp.comp:SetVisibility(show, false) end) end
-    tp.shown = show
+    if t.shown ~= show then pcall(function() t.comp:SetVisibility(show, false) end) end
+    t.shown = show
 end
+local function tpIsolate(show) phys.isolate(tp, show) end
 
 local function tpRelease()
     local t = tp
@@ -1248,7 +1295,9 @@ local function tryIntercept(ctx, profile, pm, field, pos)
         local w = compose(gunW, profile.item.opener ~= nil and cur.seat or cur.rest)
         local axis = profile.item.axis or { X = 0, Y = 0, Z = 1 }
         local outWorld = qrot(gunW.q, mulV(axis, -1))
-        cur.drop = { pos = w.loc, q = w.q, vel = addV(mulV(outWorld, 35.0), { X = 0, Y = 0, Z = -40.0 }), t0 = os.clock() }
+        -- plus the gun's own motion (a magazine dropped while swinging the gun flies on)
+        local gunVel = phys.drop.velocity("gun") or { X = 0, Y = 0, Z = 0 }
+        cur.drop = { pos = w.loc, q = w.q, vel = addV(addV(mulV(outWorld, 35.0), { X = 0, Y = 0, Z = -40.0 }), gunVel), t0 = os.clock() }
     else
         setItem(cur.rest, true)
     end
@@ -1324,9 +1373,60 @@ local function pouchItemWorld(profile)
     return { loc = point, q = qmul(yq, fromProfile(profile.item.rest).q) }
 end
 
+-- 2026-12-21 (OW2 port): a dropped item leaves on a physics box (hellraiser/physics_drop.lua) - the isolated copy (tp)
+-- rides the box and a fresh copy is made for the next one at the hip. Returns false to keep the scripted fall (option
+-- off, gun-bone renderer, copy not ready yet, body failed).
+-- phys.copies: copies riding a box: { rec, untilT } - isolation re-applied while young (fresh-poseable rule)
+function phys.handoff(now, itemW, vel)
+    if configui.getValue("mr_phys") == false or not cur.useTP or not tpReady(now) or cur.profile == nil then return false end
+    local profile = cur.profile
+    local half, off = phys.boxOf(cur.key, profile)
+    -- box frame in the gun: +Z = the insert axis, +X = the gun's side made square to it, +Y = Z x X
+    local z = profile.item.axis or { X = 0, Y = 0, Z = 1 }
+    z = mulV(z, 1 / math.max(1e-6, lenV(z)))
+    local x = subV({ X = 1, Y = 0, Z = 0 }, mulV(z, z.X))
+    if lenV(x) < 0.2 then x = subV({ X = 0, Y = 1, Z = 0 }, mulV(z, z.Y)) end
+    x = mulV(x, 1 / lenV(x))
+    local y = { X = z.Y * x.Z - z.Z * x.Y, Y = z.Z * x.X - z.X * x.Z, Z = z.X * x.Y - z.Y * x.X }
+    local bq = m2q({ { x.X, y.X, z.X }, { x.Y, y.Y, z.Y }, { x.Z, y.Z, z.Z } })
+    -- the gun frame the item is in right now (on the gun at the eject, the hand's virtual gun when let go)
+    local boxW = compose(compose(itemW, inv(cur.rest)), { loc = addV(cur.rest.loc, qrot(bq, off)), q = bq })
+    local s = cfgNum("mr_phys_spin", 200.0)
+    local function rnd() return (math.random() * 2 - 1) * s end
+    tpPlaceWorld(itemW) -- off the hand, at the drop pose, before it rides the box
+    local rec = tp
+    local ok, why = phys.drop.drop(rec.comp, { center = boxW.loc, rot = q2r(boxW.q), extent = half, vel = vel,
+        spin = { X = rnd(), Y = rnd(), Z = rnd() }, mass = profile.style == "rounds" and 0.05 or 0.4, label = profile.item.bone },
+        function(comp) pcall(function() uevrUtils.destroyComponent(comp, true, false) end) end)
+    if not ok then
+        info("physics drop failed, scripted fall: " .. tostring(why))
+        return false
+    end
+    log(string.format("physics drop %s box %.1f x %.1f x %.1f vel (%.0f, %.0f, %.0f)", tostring(profile.item.bone),
+        half.X * 2, half.Y * 2, half.Z * 2, vel.X, vel.Y, vel.Z))
+    tp = nil
+    phys.copies[#phys.copies + 1] = { rec = rec, untilT = now + 1.0 }
+    cur.useTP = tpSetup(cur.gun, profile)
+    return true
+end
+
 local function updateDropAndPouch(now, dt)
+    if cur.drop ~= nil and cur.drop.phys then
+        -- the old one is on its physics box: the next one shows at the hip after the usual drop time
+        if now - cur.drop.t0 < DROP_TIME_S then
+            setItem(cur.rest, true)
+            return
+        end
+        cur.drop = nil
+        pred.pouch = nil
+    end
     if cur.drop ~= nil then
         local d = cur.drop
+        if cur.useTP and tpReady(now) and phys.handoff(now, { loc = d.pos, q = d.q }, d.vel) then
+            d.phys = true
+            setItem(cur.rest, true)
+            return
+        end
         d.vel = { X = d.vel.X, Y = d.vel.Y, Z = d.vel.Z - 980.0 * dt }
         d.pos = addV(d.pos, mulV(d.vel, dt))
         if now - d.t0 >= DROP_TIME_S then
@@ -1373,6 +1473,7 @@ local function grabFromPouch()
     local hand = handBoneWorld()
     if hand == nil or cur.pouchW == nil then return false end
     cur.held = { glideT0 = os.clock(), from = compose(inv(hand), cur.pouchW) } -- item in the hand frame at the grab
+    phys.drop.clearSamples("held")
     setFingerPose(leftFingers(cur.profile.fingers, cur.profile), false)
     haptic(0.03, 0.5)
     nearPouch = false
@@ -1409,7 +1510,17 @@ local function dropHeld()
     setFingerPose(nil)
     local w = cur.heldW
     cur.held = nil
-    if w ~= nil then cur.drop = { pos = w.loc, q = w.q, vel = { X = 0, Y = 0, Z = -50 }, t0 = os.clock() } end
+    -- the hand's motion goes with it (a flick throws it)
+    local vel = phys.drop.velocity("held") or { X = 0, Y = 0, Z = -50 }
+    phys.drop.clearSamples("held")
+    if w ~= nil then
+        local now = os.clock()
+        if phys.handoff(now, w, vel) then
+            cur.drop = { phys = true, t0 = now }
+        else
+            cur.drop = { pos = w.loc, q = w.q, vel = vel, t0 = now }
+        end
+    end
     log("magazine let go - dropped")
 end
 
@@ -1791,6 +1902,9 @@ local function tickBody(now, dt, pressed, released)
     local gun = ctx.wmesh
     local profile = a.getProfile()
     if ctx.key ~= tuneKey then loadTuneUI(ctx.key) end
+    -- positions for the release velocity of physics drops (the ejected magazine keeps the gun's motion, a let-go one the hand's)
+    if gun ~= nil then pcall(function() phys.drop.sample("gun", now, worldOf(gun).loc) end) end
+    if state == S_HOLD and cur.heldW ~= nil then phys.drop.sample("held", now, cur.heldW.loc) end
     local enabled = configui.getValue("mr_enabled") ~= false
     local reason = blocked()
     local pm, field, pos = a.reloadMontage()
@@ -1956,6 +2070,12 @@ local function tick()
         if state ~= S_IDLE then pcall(cleanup, "error") end
     end
     driverFlush()
+    -- physics drops: lifetime / cap / anti-tunnel; copies that just went onto a box keep their isolation for a second
+    pcall(phys.drop.tick, now, cfgNum("mr_phys_life", 20.0), math.floor(cfgNum("mr_phys_max", 10.0) + 0.5))
+    for i = #phys.copies, 1, -1 do
+        local c = phys.copies[i]
+        if now >= c.untilT or not exists(c.rec.comp) then table.remove(phys.copies, i) else phys.isolate(c.rec, true) end
+    end
     pcall(markerTick)
     pcall(tickRackHand, now)
     if locked and not fingers.active and state ~= S_HOLD and state ~= S_RACK then lockLeftInput(false) end
@@ -1973,6 +2093,8 @@ end)
 uevr.sdk.callbacks.on_script_reset(function()
     pcall(function() if state ~= S_IDLE then cleanup("script reset", state ~= S_FINISH) end end)
     pcall(tpRelease)
+    phys.copies = {}
+    pcall(phys.drop.destroyAll)
     pcall(releaseDriver)
     pcall(restoreFingerLocals, fingers)
     pcall(function() lockLeftInput(false) end)
@@ -1985,6 +2107,8 @@ uevrUtils.registerPreLevelChangeCallback(function()
     -- everything belonged to the old world: forget without touching it
     driver = nil
     tp = nil
+    phys.copies = {}
+    pcall(phys.drop.forget)
     fingers = {}
     lockLeftInput(false)
     rackHand = nil

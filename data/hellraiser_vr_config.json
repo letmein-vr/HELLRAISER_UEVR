@@ -27,7 +27,7 @@
     "gc_target_yaw": 22.125999450683594,
     "gc_throw_pitch": 0.0,
     "gc_throw_yaw": 22.687999725341797,
-    "hands_mode": 2,
+    "hands_mode": 1,
     "ho_hands_loc": [
         0.0,
         0.0,
@@ -48,7 +48,7 @@
         0.0,
         0.0
     ],
-    "hr_immersive_hud": true,
+    "hr_immersive_hud": false,
     "hr_recoil_block_low_ready": true,
     "hr_recoil_enabled": true,
     "hr_recoil_max_cm": 12.0,
@@ -157,11 +157,15 @@
     "mr_insert_radius": 11.0,
     "mr_insert_time": 0.11800000071525574,
     "mr_log": false,
-    "mr_marker": true,
+    "mr_marker": false,
     "mr_marker_brightness": 1.4609999656677246,
     "mr_marker_color": 4278252607,
     "mr_marker_opacity": 0.07900000363588333,
     "mr_marker_size": 12.0,
+    "mr_phys": true,
+    "mr_phys_life": 20.0,
+    "mr_phys_max": 10.0,
+    "mr_phys_spin": 200.0,
     "mr_pose": 10,
     "mr_pouch_loc": [
         3.5,
@@ -222,26 +226,36 @@
     ],
     "mr_slide_travel": 6.2,
     "mr_tune_hold_loc": [
-        0.0,
-        2.9000000953674316,
-        0.0
+        4.099999904632568,
+        5.5,
+        -1.7000000476837158
     ],
     "mr_tune_hold_rot": [
-        0.0,
-        -5.5,
-        13.0
+        31.0,
+        -56.5,
+        -121.0
     ],
     "mr_tune_marker_loc": [
-        0.30000001192092896,
-        -2.0,
-        2.4000000953674316
+        0.0,
+        0.0,
+        0.0
     ],
     "mr_tune_marker_shape": 2,
-    "mr_tune_marker_size": 6.328000068664551,
+    "mr_tune_marker_size": 5.781000137329102,
+    "mr_tune_phys_box": [
+        1.100000023841858,
+        1.649999976158142,
+        6.0
+    ],
+    "mr_tune_phys_off": [
+        0.0,
+        0.0,
+        -0.699999988079071
+    ],
     "mr_tune_seat_loc": [
-        -0.30000001192092896,
-        0.800000011920929,
-        -3.4000000953674316
+        0.0,
+        -3.799999952316284,
+        -5.599999904632568
     ],
     "mr_tune_seat_rot": [
         0.0,
@@ -294,21 +308,21 @@
     "th_game_left_grip": true,
     "th_grab_button": 1,
     "th_grab_radius": 14.0,
-    "th_lh_ik_off_x": 4.311999797821045,
-    "th_lh_ik_off_y": -1.125,
-    "th_lh_ik_off_z": -1.5,
-    "th_lh_ik_rot_pitch": 8.920999526977539,
-    "th_lh_ik_rot_roll": -10.496000289916992,
-    "th_lh_ik_rot_yaw": 0.0,
-    "th_lh_off_x": 2.299999952316284,
-    "th_lh_off_y": -0.949999988079071,
-    "th_lh_off_z": -1.2369999885559082,
-    "th_lh_rot_pitch": -10.42300033569336,
-    "th_lh_rot_roll": -9.446000099182129,
-    "th_lh_rot_yaw": 1.0499999523162842,
-    "th_off_x": 7.75,
+    "th_lh_ik_off_x": 0,
+    "th_lh_ik_off_y": 0,
+    "th_lh_ik_off_z": 0,
+    "th_lh_ik_rot_pitch": 0,
+    "th_lh_ik_rot_roll": 0,
+    "th_lh_ik_rot_yaw": 0,
+    "th_lh_off_x": 0,
+    "th_lh_off_y": 0,
+    "th_lh_off_z": 0,
+    "th_lh_rot_pitch": 0,
+    "th_lh_rot_roll": 0,
+    "th_lh_rot_yaw": 0,
+    "th_off_x": 0,
     "th_off_y": 0,
-    "th_off_z": -4.75,
+    "th_off_z": 0,
     "th_offhand_glide": 0.15,
     "th_release_radius": 35.0,
     "th_show_marker": false,

@@ -29,7 +29,8 @@ A full motion-controller VR conversion of Clive Barker's Hellraiser: Revival for
   - **Colt 1911, AK-47, SMG:** magazine in, then after an empty magazine rack the slide, bolt carrier or cocking handle with your left hand (pull it back and let go).
   - **Revolver:** the cylinder swings out, push the speedloader in, then flick the gun to close it.
   - **Shotgun:** shell by shell into the loading port; pull the trigger to stop early.
-  - The guide (a sphere or cube showing where the magazine goes) can be switched off in the main panel.
+  - Dropped magazines, shells and speedloaders have physics: they tumble, bounce and stay on the floor for a while. A magazine you let go of keeps your hand's motion, so you can toss it away. Can be switched off in the main panel.
+  - The guide (a sphere or cube showing where the magazine goes) is off by default; switch it on in the main panel.
 - **Physical throwing.** Bottles and rocks are thrown by hand: hold RT, swing and let go. They fly with the speed and direction of your swing.
 - **Body holsters.** Press the right grip with your hand at a body spot to switch weapons: left hip, right hip, right shoulder, left shoulder (weapon slots 1-4), or in front of your eyes for the flashlight.
 
@@ -50,7 +51,7 @@ A full motion-controller VR conversion of Clive Barker's Hellraiser: Revival for
 ### Immersive HUD
 
 - **HUD on your hands.** The health indicator sits on your left hand, and the ammo count and weapon slots sit on your right hand next to the gun. The rest of the equipment display floats in front of you. The game's own widgets drive them, so they update, fade and animate exactly as in the flat game, and they keep their brightness in dark and bright areas.
-- **One switch.** Turn **Immersive HUD** off at the top of the Hellraiser VR panel to get the game's flat HUD back.
+- **One switch, off by default.** Turn **Immersive HUD** on at the top of the Hellraiser VR panel (or in the launcher's Gameplay tab); off = the game's flat HUD.
 
 ### VR tutorial
 
@@ -106,7 +107,7 @@ Everything is adjustable in the **Hellraiser VR** panel in the UEVR overlay, wit
 - **Two-Handed Aiming** – grab button, radius, glide, left-hand pose, the game's own left grip (on / re-measure).
 - **Weapon Hand Offset (this weapon)** – nudge the right hand on the held weapon, separately for Hands and IK modes, saved per weapon.
 - **Physical Melee** – swing speed, contact size, anim speed, touched-spot aim and hit width.
-- **Manual Reload** – pouch position, grab / rack reach, glide times, guide look; **Analysis** shows what each gun learned (and re-learns it); **Tuning (this gun)** – magazine hold, seat and guide offsets per gun.
+- **Manual Reload** – pouch position, grab / rack reach, glide times, guide look; **Analysis** shows what each gun learned (and re-learns it); **Tuning (this gun)** – magazine hold, seat and guide offsets and the size of the dropped magazine's physics box, per gun.
 - **Recoil** – kick strength, recovery time after release, motion limits, keeping the gun raised for a clean first shot.
 - **Throwables, Genesis Cube, Holsters, Interaction Pointer, Inspected Items, Keypads, Player Capsule, Camera** – their own sections.
 

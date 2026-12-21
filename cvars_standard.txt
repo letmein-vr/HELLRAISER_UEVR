@@ -1,3 +1,4 @@
+Core_r.MaxAnisotropy=16
 Renderer_r.DefaultFeature.AmbientOcclusion=1
 Renderer_r.LightCulling.Quality=1
 Renderer_r.PostProcessing.PropagateAlpha=1
