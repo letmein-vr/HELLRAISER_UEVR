@@ -292,6 +292,7 @@
     "qt_angle": 180.0,
     "qt_enabled": true,
     "qt_stick": 0.6,
+    "ret_ads_mode": 3,
     "ret_brightness": 3.375,
     "ret_constant_size": true,
     "ret_distance": 1937.5,

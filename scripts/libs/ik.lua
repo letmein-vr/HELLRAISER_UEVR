@@ -1794,6 +1794,7 @@ function Rig:setSolverParameter(solverId, paramName, value)
 				active.wristBoneFName = (value ~= nil and value ~= "") and uevrUtils.fname_from_string(value) or nil
 			elseif runtimeKey == "incrementalForearmTwist" and active.state ~= nil then
 				active.state.lastForearmTwistDegApplied = nil
+				active.state.forearmTwistTrackedDeg = nil
 				active.state.lastForearmTwistHandRotCS = nil
 				active.state.lastForearmTwistArmRotCS = nil
 			elseif runtimeKey == "enhancedStability" and active.state ~= nil then
@@ -3191,14 +3192,37 @@ function Rig:twistForearm(meshList, lowerDirCS, lowerArmRotCS, finalHandCompRot,
 		-- 	twistAngleDeg = -twistAngleDeg
 		-- end
 --if solverParams.hand == Handed.Left and stopDebug == false then print("Forearm twist angle deg:", twistAngleDeg) end
+		-- (Hellraiser 2026-12-25) twist relative to the reference pose, see Rig:getRestForearmTwistDeg
+		if twistAngleDeg ~= nil then
+			twistAngleDeg = twistAngleDeg - (state.restForearmTwistDeg or 0.0)
+		end
 		twistAngleDeg = normalizeDeg180(twistAngleDeg)
 		if twistAngleDeg == nil then
 			return
 		end
 
-		-- Atomic Heart needed this method for the left arm, otherwise pitch affected the twist 
-		--and it twisted in the wrong direction. Looked like some kind of gimbal lock
 		if incrementalForearmTwist then
+			-- (Hellraiser 2026-12-25) Continuous twist without drift: take the measured twist every frame and only pick
+			-- its 360-degree alias nearest to the last frame's (unclamped) value, so rolls past +-180 keep going.
+			-- The old delta-accumulation below stored the CLAMPED value and skipped jumps over 45 deg, so every roll
+			-- past forearm_twist_max (or a tracking jump) left a permanent offset: measured live 2026-12-25 as the
+			-- right twist bone ~180 deg off the hand, and the forearm over-twisting more after each big roll.
+			local tracked = state.forearmTwistTrackedDeg
+			if tracked ~= nil then
+				twistAngleDeg = tracked + (normalizeDeg180(twistAngleDeg - tracked) or 0.0)
+				if twistAngleDeg > 360.0 then
+					twistAngleDeg = twistAngleDeg - 360.0
+				elseif twistAngleDeg < -360.0 then
+					twistAngleDeg = twistAngleDeg + 360.0
+				end
+			end
+			state.forearmTwistTrackedDeg = twistAngleDeg
+		end
+
+		-- Atomic Heart needed this method for the left arm, otherwise pitch affected the twist
+		--and it twisted in the wrong direction. Looked like some kind of gimbal lock
+		-- (Hellraiser 2026-12-25: disabled, replaced by the tracking above; kept for reference)
+		if false and incrementalForearmTwist then
 			local previousHandRot = state.lastForearmTwistHandRotCS
 			local previousArmRot = state.lastForearmTwistArmRotCS
 			local accumulatedTwist = state.lastForearmTwistDegApplied or 0.0
@@ -3249,9 +3273,6 @@ function Rig:twistForearm(meshList, lowerDirCS, lowerArmRotCS, finalHandCompRot,
 
 		-- state.lastForearmTwistDegApplied = appliedTwistDeg
 		twistAngleDeg = appliedTwistDeg
-		if incrementalForearmTwist then
-			state.lastForearmTwistDegApplied = appliedTwistDeg
-		end
 --if solverParams.hand == Handed.Left and stopDebug == false then print("Forearm twist angle deg: 4", twistAngleDeg) end
 --if solverParams.hand == Handed.Left and stopDebug == false then print("Forearm twist angle deg: 5", twistAngleDeg) end
 
@@ -3391,6 +3412,54 @@ function Rig:printMeshBoneTransforms(solverID)
     M.printMeshBoneTransforms(mesh, EBoneSpaces.ComponentSpace)
 end
 
+-- (Hellraiser 2026-12-25) The hand's roll about the forearm axis in the skeleton's reference pose (the pose the skin
+-- is bound in). twistForearm measures the roll of the hand bone against the lower-arm bone; on rigs whose hand bone
+-- is already rolled against the lower arm at rest (Hellraiser's body: 58.6 deg) that rest roll was counted as
+-- forearm twist, so the twist bones over-rotated at every pose and palm-up crossed the +-180 wrap. Measured live
+-- 2026-12-25, normal grip: hand 49 deg from its rest relation, mid-forearm twist bone 62 (right) / 98 (left).
+-- Same formula as the runtime measurement (2 * atan2(dot(v, axis), w)), on the hand-in-lower-arm reference rotation
+-- about the hand's reference direction in lower-arm space. Returns 0 when anything is missing.
+function Rig:getRestForearmTwistDeg(mesh, active)
+	local restDeg = 0.0
+	pcall(function()
+		local jointName = active.jointBone
+		local bone = active.endBoneFName or uevrUtils.fname_from_string(active.endBone)
+		if jointName == nil or bone == nil then return end
+		local ref = mesh:GetRefPoseTransform(mesh:GetBoneIndex(bone))
+		local r, t = ref.Rotation, ref.Translation
+		local qx, qy, qz, qw = r.X, r.Y, r.Z, r.W
+		local px, py, pz = t.X or t.x, t.Y or t.y, t.Z or t.z
+		local parent = mesh:GetParentBone(bone)
+		for _ = 1, 16 do
+			local name = parent:to_string()
+			if name == jointName then
+				local len = math.sqrt(px * px + py * py + pz * pz)
+				if len < 1e-4 then return end
+				local dot = (qx * px + qy * py + qz * pz) / len
+				restDeg = normalizeDeg180((2.0 * math.atan(dot, qw)) * (180.0 / math.pi)) or 0.0
+				return
+			end
+			if name == "None" then return end
+			-- move one bone up: p' = tP + rP * p, q' = rP * q
+			local pr = mesh:GetRefPoseTransform(mesh:GetBoneIndex(parent))
+			local rr, tt = pr.Rotation, pr.Translation
+			local rx, ry, rz, rw = rr.X, rr.Y, rr.Z, rr.W
+			local cx, cy, cz = ry * pz - rz * py, rz * px - rx * pz, rx * py - ry * px
+			local c2x, c2y, c2z = ry * cz - rz * cy, rz * cx - rx * cz, rx * cy - ry * cx
+			px = (tt.X or tt.x) + px + 2.0 * (rw * cx + c2x)
+			py = (tt.Y or tt.y) + py + 2.0 * (rw * cy + c2y)
+			pz = (tt.Z or tt.z) + pz + 2.0 * (rw * cz + c2z)
+			qx, qy, qz, qw = rw * qx + rx * qw + ry * qz - rz * qy,
+			                 rw * qy - rx * qz + ry * qw + rz * qx,
+			                 rw * qz + rx * qy - ry * qx + rz * qw,
+			                 rw * qw - rx * qx - ry * qy - rz * qz
+			parent = mesh:GetParentBone(parent)
+		end
+	end)
+	M.print("Rest forearm twist " .. tostring(active.endBone) .. ": " .. string.format("%.1f", restDeg), LogLevel.Info)
+	return restDeg
+end
+
 function Rig:initializeSolverState(active)
 	local state = active and active.state or nil
 	local mesh = active and active.meshList and active.meshList[1] or nil
@@ -3399,6 +3468,7 @@ function Rig:initializeSolverState(active)
 	state.twistBoneVecs = state.twistBoneVecs or {}
 	local lowerArmRot = mesh:GetBoneRotationByName(active.jointBoneFName or uevrUtils.fname_from_string(active.jointBone), EBoneSpaces.ComponentSpace)
 	local twistBones = active.twistBones
+	state.restForearmTwistDeg = self:getRestForearmTwistDeg(mesh, active)
 	if lowerArmRot ~= nil and twistBones ~= nil then
 		for _, entry in ipairs(twistBones) do
 			local boneName = entry and entry.bone

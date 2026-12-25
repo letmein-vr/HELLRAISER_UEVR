@@ -5,6 +5,7 @@
 --   two_handed.lua           two-handed aiming (fore-grip grab with the left hand)
 --   physical_melee.lua       swing-to-attack for melee weapons
 --   camera_stabilize.lua     camera shake / camera anims / first-person scale off
+--   ads_reticule.lua         reticule while aiming down sights (keep / dot instead of the game's fade-out)
 --   zz_hellraiser_vr_panel.lua  builds the merged "Hellraiser VR" overlay panel (loads last)
 -- Weapon aim (bullets leave the barrel, not the camera) is the native plugin plugins/HellraiserAimFix.dll.
 local uevrUtils = require('libs/uevr_utils')
@@ -443,6 +444,8 @@ table.insert(_G.HR_SECTIONS, { order = 6, label = "Weapon Reticule", layout = {
     { widgetType = "slider_float", id = "ret_distance", label = "Reticule max distance (cm)", range = {100.0, 5000.0}, initialValue = 1000.0, speed = 10.0 },
     { widgetType = "checkbox", id = "ret_constant_size", label = "Keep the same apparent size at any distance", initialValue = true },
     { widgetType = "slider_float", id = "ret_size", label = "Reticule size", range = {0.2, 5.0}, initialValue = 1.0, speed = 0.01 },
+    -- ads_reticule.lua: the game fades its crosshair out while aiming down sights
+    { widgetType = "combo", id = "ret_ads_mode", label = "While aiming (left trigger)", initialValue = 3, selections = { "Hide (game default)", "Keep the crosshair", "Dot" } },
 }})
 local RETICULE_SIZE_REFERENCE = 200 -- cm: with constant size on, "size 1" looks the way the reticule did at the old fixed 200 cm
 configui.onCreateOrUpdate("ret_enabled", function(value)

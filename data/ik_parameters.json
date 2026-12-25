@@ -75,7 +75,9 @@
                 ],
                 "wrist_bone": "",
                 "wrist_twist_influence": 0.35,
-                "wrist_twist_max": 75
+                "wrist_twist_max": 75,
+                "forearm_twist_max": 170,
+                "incremental_forearm_twist": true
             },
             "b2e1d3c5-8c4f-4d9b-8f32-6e7a8b9c0d12": {
                 "active": true,
@@ -110,7 +112,7 @@
                     {
                         "bone": "lowerarm_twist_01_l",
                         "pitch": 0,
-                        "roll": 0.65,
+                        "roll": 0.5,
                         "yaw": 0
                     }
                 ],
@@ -123,4 +125,4 @@
         },
         "spine_bone_name": "spine_03"
     }
-}
+}
