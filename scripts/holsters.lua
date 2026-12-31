@@ -11,6 +11,8 @@
 -- Y right, Z up, cm. (The pawn's yaw was used first, but with input.lua's pawnRotationMode 4 it follows the HMD yaw
 -- within 0.05 s anyway, and while seated it is frozen - the HMD yaw is the same in play and predictable everywhere.) The libs have no body-zone gesture, so these are measured here with
 -- libs/controllers.lua positions.
+-- With the body shown ("IK Arms + Body", ik_full_body.lua) the same frame is taken from the body instead, so the zones stay
+-- on the visible hips and shoulders while the head looks around (_G.hrBodyFrame, nil = the head as before).
 -- A zone press is a grip press that STARTS in the zone (holding the grip and moving into a zone does nothing). The
 -- grip (RB) is kept from the game until it is released, so the game never sees that press. A short haptic pulse when
 -- the hand enters a zone tells you where you are. Off in menus, cutscenes, videos, focus puzzles / inspection.
@@ -33,8 +35,8 @@ local TAP_MAX_S  = 0.25
 
 -- body zones: id, label, button, default centre (cm, body frame)
 local ZONES = {
-    { id = "lhip",  label = "Left hip (slot 1 / melee)", button = BTN_UP,    x = 0.0,   y = -22.0, z = -65.0 },
-    { id = "rhip",  label = "Right hip (slot 2)",        button = BTN_RIGHT, x = 0.0,   y = 22.0,  z = -65.0 },
+    { id = "lhip",  label = "Left hip (slot 1 / melee)", button = BTN_UP,    x = 0.0,   y = -22.0, z = -65.0, hips = true },
+    { id = "rhip",  label = "Right hip (slot 2)",        button = BTN_RIGHT, x = 0.0,   y = 22.0,  z = -65.0, hips = true },
     { id = "rsh",   label = "Right shoulder (slot 3)",   button = BTN_DOWN,  x = -12.0, y = 20.0,  z = -10.0 },
     { id = "lsh",   label = "Left shoulder (slot 4)",    button = BTN_LEFT,  x = -12.0, y = -20.0, z = -10.0 },
 }
@@ -80,9 +82,15 @@ local function zoneYaw(hmdRot)
     return (hmdRot and hmdRot.Yaw) or 0
 end
 
--- right hand in the zone frame: returns local x, y, z (cm) or nil
-local function handLocal()
+-- right hand in the zone frame (hips = the one of the hip zones): returns local x, y, z (cm) or nil
+local function handLocal(hips)
     local hand = controllers.getControllerLocation(Handed.Right)
+    local body = _G.hrBodyFrame ~= nil and _G.hrBodyFrame() or nil
+    if body ~= nil and hand ~= nil then
+        local yaw = math.rad(hips and body.hipsYaw or body.yaw)
+        local dx, dy, c, s = hand.X - body.x, hand.Y - body.y, math.cos(yaw), math.sin(yaw)
+        return dx * c + dy * s + (hips and body.lean or 0), -dx * s + dy * c, hand.Z - (hips and body.hips or body.chest)
+    end
     local head = controllers.getControllerLocation(2)
     if hand == nil or head == nil then return nil end
     local yaw = math.rad(zoneYaw(controllers.getControllerRotation(2)))
@@ -91,11 +99,13 @@ local function handLocal()
     return dx * c + dy * s, -dx * s + dy * c, dz
 end
 
-local function zoneAt(x, y, z)
+local function zoneAt(x, y, z, hx, hy, hz)
     local h = cfgNum("hz_size", 16.0)
     for _, zone in ipairs(ZONES) do
         local cx, cy, cz = zoneCentre(zone)
-        if math.abs(x - cx) <= h and math.abs(y - cy) <= h and math.abs(z - cz) <= h then return zone end
+        local px, py, pz = x, y, z
+        if zone.hips then px, py, pz = hx, hy, hz end
+        if math.abs(px - cx) <= h and math.abs(py - cy) <= h and math.abs(pz - cz) <= h then return zone end
     end
     return nil
 end
@@ -125,7 +135,8 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
     if configui.getValue("hz_enabled") ~= false and not blocked() then
         local ok, err = pcall(function()
             local x, y, z = handLocal()
-            local zone = x ~= nil and zoneAt(x, y, z) or nil
+            local hx, hy, hz = handLocal(true)
+            local zone = x ~= nil and hx ~= nil and zoneAt(x, y, z, hx, hy, hz) or nil
             if zone ~= current then
                 current = zone
                 if zone ~= nil and configui.getValue("hz_haptic") ~= false then

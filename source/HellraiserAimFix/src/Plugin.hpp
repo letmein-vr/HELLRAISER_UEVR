@@ -50,7 +50,7 @@ public:
     struct Config {
         bool enabled{true};
         int mode{1};                         // 0 = log only, 1 = override
-        bool debug{true};                    // first builds: log every fire-ability trace (turn off once confirmed)
+        bool debug{false};                   // log every fire-ability trace (Debug = 1 in HellraiserAimFix.txt)
         bool redirect_sphere_traces{true};
         double start_tolerance{60.0};        // cm: trace start must be this close to the camera to be redirected
         double max_angle_from_aim{30.0};     // deg: and point within this of camera forward (bullet spread is ~2 deg)
@@ -81,7 +81,7 @@ public:
         bool melee_from_weapon{true};
         std::wstring melee_targeting_classes{L"DoTargeting_Fanout_C"};
         // Melee discovery (log only): bursts of SphereTraceSingle from non-fire callers
-        bool discover_melee{true};
+        bool discover_melee{false};
         int discover_melee_max_lines{5000};
         uintptr_t rva_exec_sphere_trace_single{0x41B83E0};
         uintptr_t rva_sphere_trace_single{0x415AA70};

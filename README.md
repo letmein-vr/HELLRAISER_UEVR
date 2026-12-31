@@ -13,8 +13,9 @@ A full motion-controller VR conversion of Clive Barker's Hellraiser: Revival for
 
 ### Hands and body
 
-- **Three hand modes.** Pick **Hands** (glove hands cut from the game's own arm mesh), **IK Arms** (full arms from your shoulders to the controllers, elbows solved in between) or **IK Arms + Body** (IK arms plus Aidan's body and legs, shoulders following the body). Switch live from the top of the Hellraiser VR panel.
+- **Three hand modes.** Pick **Hands** (glove hands cut from the game's own arm mesh), **IK Arms** (full arms from your shoulders to the controllers, elbows solved in between) or **IK Arms + Body** (IK arms plus Aidan's body and legs: the body stands under your head, leans and crouches with you, and the hips stay put while you look around). Switch live from the top of the Hellraiser VR panel.
 - **Per-item hand poses.** The hands wrap correctly around pistols, rifles, knives, machetes, bats, bottles, rocks and the Genesis cube, with separate grip and trigger poses.
+- **Solid hands (off by default).** Empty hands stop at walls, furniture, doors and people instead of passing through them, following the surface you actually see, and push hanging bodies and loose objects. Works in Hands and IK modes. A hand that holds something is not stopped. Switch it on under **Hand Collision** in the Hellraiser VR panel or in the launcher.
 - **Stretch and reach.** In the IK modes the arms stretch slightly instead of snapping when you reach far.
 
 ### Weapons and combat
@@ -32,7 +33,7 @@ A full motion-controller VR conversion of Clive Barker's Hellraiser: Revival for
   - Dropped magazines, shells and speedloaders have physics: they tumble, bounce and stay on the floor for a while. A magazine you let go of keeps your hand's motion, so you can toss it away. Can be switched off in the main panel.
   - The guide (a sphere or cube showing where the magazine goes) is off by default; switch it on in the main panel.
 - **Physical throwing.** Bottles and rocks are thrown by hand: hold RT, swing and let go. They fly with the speed and direction of your swing.
-- **Body holsters.** Press the right grip with your hand at a body spot to switch weapons: left hip, right hip, right shoulder, left shoulder (weapon slots 1-4), or in front of your eyes for the flashlight.
+- **Body holsters.** Press the right grip with your hand at a body spot to switch weapons: left hip, right hip, right shoulder, left shoulder (weapon slots 1-4), or in front of your eyes for the flashlight. With **IK Arms + Body** the spots sit on the visible body.
 
 ### Genesis cube
 
@@ -100,7 +101,7 @@ A full motion-controller VR conversion of Clive Barker's Hellraiser: Revival for
 
 ## Tuning
 
-Everything is adjustable in the **Hellraiser VR** panel in the UEVR overlay, without editing files. The main panel has the everyday switches (hand mode, two-handing, holsters, Immersive HUD, throwing, manual reload, recoil, physical melee, pointer, UI, VR tutorial); detailed tuning for each feature sits under **Dev Config** at the bottom:
+Everything is adjustable in the **Hellraiser VR** panel in the UEVR overlay, without editing files. The main panel has the everyday switches (hand mode, hand collision, two-handing, holsters, Immersive HUD, throwing, manual reload, recoil, physical melee, pointer, UI, VR tutorial); detailed tuning for each feature sits under **Dev Config** at the bottom:
 
 - **Attachments** – per-weapon position, rotation and melee flag.
 - **Hands / IK Arms + Body** – rig offsets, shoulders, legs.

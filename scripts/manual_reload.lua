@@ -1366,6 +1366,10 @@ local function pouchItemWorld(profile)
     if head == nil or hr == nil then return nil end
     local yaw = math.rad(hr.Yaw or 0)
     local fx, fy, fz = cfgVec("mr_pouch_loc", { 8.0, -24.0, -58.0 })
+    local body = _G.hrBodyFrame ~= nil and _G.hrBodyFrame() or nil -- the visible body's hip (ik_full_body.lua)
+    if body ~= nil then
+        head, yaw, fx = { X = body.x, Y = body.y, Z = body.hips }, math.rad(body.hipsYaw), fx - body.lean
+    end
     local f = { X = math.cos(yaw), Y = math.sin(yaw), Z = 0 }
     local r = { X = -math.sin(yaw), Y = math.cos(yaw), Z = 0 }
     local point = { X = head.X + f.X * fx + r.X * fy, Y = head.Y + f.Y * fx + r.Y * fy, Z = head.Z + fz }

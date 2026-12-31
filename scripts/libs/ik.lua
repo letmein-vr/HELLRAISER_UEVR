@@ -652,6 +652,13 @@ local function accessoryBlendAlpha(hand)
 	return alpha, b
 end
 
+-- Optional (hand_collision.lua, 2026-12-31): func(hand, loc, rot) may move the solved target of a hand on its controller
+-- by writing into loc, e.g. to keep it out of a wall. Not asked for a hand on an accessory.
+local controllerTargetFilter = nil
+function M.setControllerTargetFilter(func)
+	controllerTargetFilter = func
+end
+
 local getTargetLocationAndRotationRaw -- defined below (the original function)
 local function getTargetLocationAndRotation(hand, controller)
 	local alpha, blend = accessoryBlendAlpha(hand)
@@ -680,6 +687,7 @@ getTargetLocationAndRotationRaw = function(hand, controller)
 				--rotate the worldspace controller rotation by the gunstock local space offset
 				rot = kismet_math_library:ComposeRotators(gunstockRotation, rot)
 			end
+			if controllerTargetFilter ~= nil and loc ~= nil and rot ~= nil then controllerTargetFilter(hand, loc, rot) end
 
 			-- local collisionLoc = collision.getLocation(hand == Handed.Right and "right_hand" or "left_hand")
 			-- if collisionLoc ~= nil then

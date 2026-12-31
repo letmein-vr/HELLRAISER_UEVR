@@ -59,7 +59,7 @@
                 "joint_bone": "lowerarm_r",
                 "label": "Right Arm",
                 "max_stretch_scale": 1.25,
-                "shoulder_swing_only": true,
+                "shoulder_swing_only": false,
                 "smoothing": 0,
                 "solver_type": 1,
                 "sort_order": 2,
@@ -102,7 +102,7 @@
                 "joint_bone": "lowerarm_l",
                 "label": "Left Arm",
                 "max_stretch_scale": 1.25,
-                "shoulder_swing_only": true,
+                "shoulder_swing_only": false,
                 "smoothing": 0,
                 "solver_type": 1,
                 "sort_order": 1,
@@ -125,4 +125,4 @@
         },
         "spine_bone_name": "spine_03"
     }
-}
+}

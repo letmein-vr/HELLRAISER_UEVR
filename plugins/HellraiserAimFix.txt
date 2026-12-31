@@ -1,0 +1,4 @@
+# Hellraiser aim fix: logging switches, both only write to log.txt.
+# Debug = every traced shot + a summary every 10 s, DiscoverMelee = every ray of a melee swing.
+Debug = 0
+DiscoverMelee = 0
